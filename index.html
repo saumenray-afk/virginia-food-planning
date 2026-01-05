@@ -1,0 +1,1416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Virginia Food Planning System - Complete AI Suite</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <style>
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+                'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+        
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            font-size: 24px;
+            color: #ef4444;
+            flex-direction: column;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f4f6;
+            border-top: 4px solid #ef4444;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin-bottom: 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .animate-fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .animate-pulse {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        
+        html {
+            scroll-behavior: smooth;
+        }
+
+        .icon {
+            display: inline-block;
+            width: 24px;
+            height: 24px;
+            vertical-align: middle;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 8px;
+            border-radius: 5px;
+            background: #d3d3d3;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #ef4444;
+            cursor: pointer;
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #ef4444;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div id="root">
+        <div class="loading">
+            <div class="spinner"></div>
+            <div>Loading Virginia Food Planning System...</div>
+        </div>
+    </div>
+
+    <script crossorigin src="https://unpkg.com/react@18.2.0/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18.2.0/umd/react-dom.production.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/recharts@2.5.0/dist/Recharts.min.js"></script>
+
+    <script>
+        if (!window.React || !window.ReactDOM) {
+            document.getElementById('root').innerHTML = `
+                <div class="loading">
+                    <div style="color: #ef4444; font-size: 20px; margin-bottom: 10px;">⚠️ Loading Error</div>
+                    <div style="font-size: 16px; color: #666;">Please refresh the page</div>
+                </div>
+            `;
+        }
+    </script>
+
+    <script>
+        const { useState } = React;
+        const { 
+            BarChart, Bar, PieChart, Pie, Cell, LineChart, Line,
+            XAxis, YAxis, CartesianGrid, Tooltip, Legend, 
+            ResponsiveContainer, AreaChart, Area, ScatterChart, Scatter
+        } = window.Recharts || {};
+
+        const Icon = ({ type, size = 24, className = "" }) => {
+            const icons = {
+                database: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path></svg>',
+                play: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>',
+                target: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="6"></circle><circle cx="12" cy="12" r="2"></circle></svg>',
+                brain: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 1.98-3A2.5 2.5 0 0 1 9.5 2Z"></path></svg>',
+                chart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18M18 17V9M13 17V5M8 17v-3"></path></svg>',
+                sliders: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line></svg>',
+                trending: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline><polyline points="17 6 23 6 23 12"></polyline></svg>',
+                package: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>',
+                truck: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>',
+                factory: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 20h20M10 2v8m4-8v8M6 10l-2 2v8h16v-8l-2-2"></path><rect x="6" y="14" width="4" height="6"></rect><rect x="14" y="14" width="4" height="6"></rect></svg>',
+                refresh: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>',
+                check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>',
+                dollar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>',
+                users: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"></path></svg>',
+                cart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>',
+                activity: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>',
+                alert: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>'
+            };
+            return React.createElement('span', {
+                className: `icon ${className}`,
+                style: { width: size, height: size },
+                dangerouslySetInnerHTML: { __html: icons[type] || icons.database }
+            });
+        };
+
+        const VirginiaFoodPWA = () => {
+          const [activeTab, setActiveTab] = useState('dashboard');
+          const [simulationRunning, setSimulationRunning] = useState(false);
+          const [optimizationRunning, setOptimizationRunning] = useState(false);
+          const [simulationResults, setSimulationResults] = useState(null);
+          const [optimizationResults, setOptimizationResults] = useState(null);
+          
+          // Simulation parameters
+          const [demandVariance, setDemandVariance] = useState(10);
+          const [priceChange, setPriceChange] = useState(0);
+          const [simulationIterations, setSimulationIterations] = useState(1000);
+          
+          // Optimization parameters
+          const [optimizationGoal, setOptimizationGoal] = useState('cost');
+          
+          // What-if parameters
+          const [hamPriceChange, setHamPriceChange] = useState(0);
+          const [capacityExpansion, setCapacityExpansion] = useState(0);
+          const [marketingSpend, setMarketingSpend] = useState(0);
+
+          const kpiData = [
+            { label: 'Forecast Accuracy', value: '94.2%', trend: '+2.3%', icon: 'trending', color: 'text-green-600', optimized: '96.8%' },
+            { label: 'Inventory Turnover', value: '8.5x', trend: '+0.8x', icon: 'package', color: 'text-blue-600', optimized: '9.2x' },
+            { label: 'On-Time Delivery', value: '91.8%', trend: '+3.1%', icon: 'truck', color: 'text-purple-600', optimized: '94.5%' },
+            { label: 'Production Efficiency', value: '87.3%', trend: '+1.9%', icon: 'factory', color: 'text-orange-600', optimized: '91.2%' }
+          ];
+
+          const productMixData = [
+            { name: 'Christmas Ham', value: 3850, color: '#ef4444' },
+            { name: 'Hotdogs', value: 2890, color: '#f97316' },
+            { name: 'Bacon', value: 2340, color: '#eab308' },
+            { name: 'Corned Beef', value: 1960, color: '#22c55e' },
+            { name: 'Sausages', value: 1580, color: '#3b82f6' },
+            { name: 'Cold Cuts', value: 1230, color: '#8b5cf6' }
+          ];
+
+          const regionalData = [
+            { region: 'Cebu', current: 85, optimized: 90 },
+            { region: 'Butuan', current: 87, optimized: 92 },
+            { region: 'Zamboanga', current: 87, optimized: 91 },
+            { region: 'Ozamiz', current: 87, optimized: 90 },
+            { region: 'Pagadian', current: 89, optimized: 92 },
+            { region: 'Lapu-Lapu', current: 89, optimized: 93 }
+          ];
+
+          const demandData = [
+            { month: 'Jan', actual: 8500, forecast: 8200 },
+            { month: 'Feb', actual: 7200, forecast: 7400 },
+            { month: 'Mar', actual: 7800, forecast: 7600 },
+            { month: 'Apr', actual: 8100, forecast: 8300 },
+            { month: 'May', actual: 8900, forecast: 8700 },
+            { month: 'Jun', actual: 9200, forecast: 9100 },
+            { month: 'Jul', actual: 9500, forecast: 9400 },
+            { month: 'Aug', actual: 10200, forecast: 10100 },
+            { month: 'Sep', actual: 11500, forecast: 11200 },
+            { month: 'Oct', actual: 15200, forecast: 15000 },
+            { month: 'Nov', actual: 22800, forecast: 22500 },
+            { month: 'Dec', actual: 35600, forecast: 35200 }
+          ];
+
+          const runSimulation = () => {
+            setSimulationRunning(true);
+            setTimeout(() => {
+              const baseRevenue = 2840;
+              const variance = demandVariance / 100;
+              const priceImpact = 1 + (priceChange / 100);
+              
+              setSimulationResults({
+                avgRevenue: (baseRevenue * priceImpact).toFixed(1),
+                p10: (baseRevenue * (1 - variance) * priceImpact).toFixed(1),
+                p50: (baseRevenue * priceImpact).toFixed(1),
+                p90: (baseRevenue * (1 + variance) * priceImpact).toFixed(1),
+                stdDev: (baseRevenue * variance * 0.35).toFixed(1),
+                riskOfLoss: priceChange < -5 ? '8.2' : '1.2'
+              });
+              setSimulationRunning(false);
+            }, 2000);
+          };
+
+          const runOptimization = () => {
+            setOptimizationRunning(true);
+            setTimeout(() => {
+              const costSavings = optimizationGoal === 'cost' ? 8.2 : 5.8;
+              const revenueLift = optimizationGoal === 'revenue' ? 12.5 : 7.2;
+              
+              setOptimizationResults({
+                costSavings,
+                revenueLift,
+                totalImpact: (costSavings + revenueLift).toFixed(1),
+                roi: ((costSavings + revenueLift) / 21 * 100).toFixed(1),
+                productionSchedule: [
+                  { line: 'Canning Line 1', product: 'Corned Beef', before: 92, after: 95, saving: 180 },
+                  { line: 'Freezing Line 1', product: 'Christmas Ham', before: 98, after: 99, saving: 120 },
+                  { line: 'Freezing Line 2', product: 'Hotdogs', before: 85, after: 91, saving: 340 }
+                ]
+              });
+              setOptimizationRunning(false);
+            }, 2000);
+          };
+
+          // Calculate what-if impact
+          const whatIfImpact = {
+            revenue: (8.4 * (1 + hamPriceChange/100 + capacityExpansion/200 + marketingSpend/300)).toFixed(1),
+            profit: (2.1 * (1 + hamPriceChange/100 + capacityExpansion/200 + marketingSpend/300)).toFixed(1),
+            marketShare: (24.8 + hamPriceChange/20 + capacityExpansion/40 + marketingSpend/50).toFixed(1),
+            roi: Math.max(6, 12 - Math.abs(hamPriceChange)/10 - capacityExpansion/25)
+          };
+
+          const TabButton = ({ id, label, iconType }) => (
+            React.createElement('button', {
+              onClick: () => setActiveTab(id),
+              className: `flex items-center gap-2 px-4 py-3 rounded-lg transition-all ${
+                activeTab === id
+                  ? 'bg-red-600 text-white shadow-lg'
+                  : 'bg-white text-gray-600 hover:bg-gray-50'
+              }`
+            }, [
+              React.createElement(Icon, { key: 'icon', type: iconType, size: 18 }),
+              React.createElement('span', { key: 'label', className: 'hidden md:inline' }, label)
+            ])
+          );
+
+          const KPICard = ({ label, value, trend, icon, color, optimized }) => (
+            React.createElement('div', {
+              className: 'bg-white rounded-xl p-6 shadow-md hover:shadow-lg transition-shadow'
+            }, [
+              React.createElement('div', {
+                key: 'header',
+                className: 'flex items-center justify-between mb-4'
+              }, [
+                React.createElement('div', {
+                  key: 'icon',
+                  className: 'p-3 rounded-lg bg-gray-50'
+                }, React.createElement(Icon, { type: icon, size: 24, className: color })),
+                React.createElement('div', {
+                  key: 'trend',
+                  className: 'text-right'
+                }, [
+                  React.createElement('span', {
+                    key: 'value',
+                    className: `text-sm font-semibold ${trend.startsWith('+') ? 'text-green-600' : 'text-red-600'}`
+                  }, trend),
+                  optimized && React.createElement('div', {
+                    key: 'optimized',
+                    className: 'text-xs text-blue-600 mt-1'
+                  }, `→ ${optimized}`)
+                ])
+              ]),
+              React.createElement('div', {
+                key: 'value',
+                className: 'text-2xl font-bold text-gray-800 mb-1'
+              }, value),
+              React.createElement('div', {
+                key: 'label',
+                className: 'text-sm text-gray-500'
+              }, label)
+            ])
+          );
+
+          return React.createElement('div', {
+            className: 'min-h-screen bg-gradient-to-br from-gray-50 to-gray-100'
+          }, [
+            // Header
+            React.createElement('div', {
+              key: 'header',
+              className: 'bg-gradient-to-r from-red-600 to-red-700 text-white shadow-lg'
+            }, React.createElement('div', {
+              className: 'max-w-7xl mx-auto px-4 py-6'
+            }, React.createElement('div', {
+              className: 'flex items-center justify-between flex-wrap'
+            }, [
+              React.createElement('div', { key: 'title' }, [
+                React.createElement('h1', {
+                  key: 'h1',
+                  className: 'text-3xl font-bold mb-1'
+                }, 'Virginia Food Planning System'),
+                React.createElement('p', {
+                  key: 'subtitle',
+                  className: 'text-red-100 text-sm'
+                }, 'AI-Powered Supply Chain Intelligence • Simulation • Optimization')
+              ]),
+              React.createElement('div', {
+                key: 'date',
+                className: 'text-right'
+              }, [
+                React.createElement('div', {
+                  key: 'label',
+                  className: 'text-sm text-red-100'
+                }, 'Live Dashboard'),
+                React.createElement('div', {
+                  key: 'value',
+                  className: 'text-lg font-semibold'
+                }, new Date().toLocaleDateString('en-PH', { month: 'long', day: 'numeric', year: 'numeric' }))
+              ])
+            ]))),
+
+            // Navigation
+            React.createElement('div', {
+              key: 'nav',
+              className: 'bg-white border-b shadow-sm sticky top-0 z-10'
+            }, React.createElement('div', {
+              className: 'max-w-7xl mx-auto px-4 py-3'
+            }, React.createElement('div', {
+              className: 'flex gap-2 overflow-x-auto'
+            }, [
+              React.createElement(TabButton, { key: 'dashboard', id: 'dashboard', label: 'Dashboard', iconType: 'database' }),
+              React.createElement(TabButton, { key: 'simulation', id: 'simulation', label: 'Simulation', iconType: 'play' }),
+              React.createElement(TabButton, { key: 'optimization', id: 'optimization', label: 'Optimization', iconType: 'target' }),
+              React.createElement(TabButton, { key: 'predictive', id: 'predictive', label: 'Predictive AI', iconType: 'brain' }),
+              React.createElement(TabButton, { key: 'analytics', id: 'analytics', label: 'Analytics', iconType: 'chart' }),
+              React.createElement(TabButton, { key: 'whatif', id: 'whatif', label: 'What-If', iconType: 'sliders' })
+            ]))),
+
+            // Main Content
+            React.createElement('div', {
+              key: 'content',
+              className: 'max-w-7xl mx-auto px-4 py-6'
+            }, [
+              // Dashboard Tab
+              activeTab === 'dashboard' && React.createElement('div', {
+                key: 'dashboard-content',
+                className: 'space-y-6'
+              }, [
+                React.createElement('div', {
+                  key: 'kpis',
+                  className: 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4'
+                }, kpiData.map((kpi, i) => React.createElement(KPICard, { key: i, ...kpi }))),
+
+                React.createElement('div', {
+                  key: 'status',
+                  className: 'bg-white rounded-xl shadow-md p-6'
+                }, [
+                  React.createElement('h3', {
+                    key: 'title',
+                    className: 'text-lg font-bold text-gray-800 mb-4 flex items-center gap-2'
+                  }, [
+                    React.createElement(Icon, { key: 'icon', type: 'activity', size: 20, className: 'text-green-600' }),
+                    'Real-Time Optimization Status'
+                  ]),
+                  React.createElement('div', {
+                    key: 'cards',
+                    className: 'grid grid-cols-1 md:grid-cols-3 gap-4'
+                  }, [
+                    { title: 'Production Optimization', status: 'Active', value: '₱420K/day', color: 'green', icon: 'check' },
+                    { title: 'Route Optimization', status: 'Running', value: '47 routes', color: 'blue', icon: 'refresh' },
+                    { title: 'Inventory AI', status: 'Optimized', value: '12% reduction', color: 'purple', icon: 'check' }
+                  ].map((item, i) => React.createElement('div', {
+                    key: i,
+                    className: `bg-${item.color}-50 border-l-4 border-${item.color}-500 p-4 rounded`
+                  }, [
+                    React.createElement('div', {
+                      key: 'header',
+                      className: 'flex items-center justify-between mb-2'
+                    }, [
+                      React.createElement('span', {
+                        key: 'title',
+                        className: `text-sm font-semibold text-${item.color}-800`
+                      }, item.title),
+                      React.createElement(Icon, {
+                        key: 'icon',
+                        type: item.icon,
+                        size: 18,
+                        className: `text-${item.color}-600 ${item.icon === 'refresh' ? 'animate-spin' : ''}`
+                      })
+                    ]),
+                    React.createElement('div', {
+                      key: 'status',
+                      className: `text-2xl font-bold text-${item.color}-700`
+                    }, item.status),
+                    React.createElement('div', {
+                      key: 'value',
+                      className: `text-xs text-${item.color}-600 mt-1`
+                    }, item.value)
+                  ])))
+                ]),
+
+                React.createElement('div', {
+                  key: 'charts',
+                  className: 'grid grid-cols-1 lg:grid-cols-2 gap-6'
+                }, [
+                  React.createElement('div', {
+                    key: 'chart1',
+                    className: 'bg-white rounded-xl shadow-md p-6'
+                  }, [
+                    React.createElement('h3', {
+                      key: 'title',
+                      className: 'text-lg font-bold text-gray-800 mb-4'
+                    }, 'Current vs Optimized Performance'),
+                    window.Recharts ? React.createElement(ResponsiveContainer, {
+                      key: 'chart',
+                      width: '100%',
+                      height: 300
+                    }, React.createElement(BarChart, { data: regionalData.slice(0, 4) }, [
+                      React.createElement(CartesianGrid, { key: 'grid', strokeDasharray: '3 3' }),
+                      React.createElement(XAxis, { key: 'x', dataKey: 'region' }),
+                      React.createElement(YAxis, { key: 'y' }),
+                      React.createElement(Tooltip, { key: 'tooltip' }),
+                      React.createElement(Legend, { key: 'legend' }),
+                      React.createElement(Bar, { key: 'current', dataKey: 'current', fill: '#94a3b8', name: 'Current %' }),
+                      React.createElement(Bar, { key: 'optimized', dataKey: 'optimized', fill: '#ef4444', name: 'Optimized %' })
+                    ])) : React.createElement('div', {
+                      key: 'loading',
+                      className: 'h-64 flex items-center justify-center text-gray-500'
+                    }, 'Chart loading...')
+                  ]),
+
+                  React.createElement('div', {
+                    key: 'chart2',
+                    className: 'bg-white rounded-xl shadow-md p-6'
+                  }, [
+                    React.createElement('h3', {
+                      key: 'title',
+                      className: 'text-lg font-bold text-gray-800 mb-4'
+                    }, 'Product Mix (Units \'000)'),
+                    window.Recharts ? React.createElement(ResponsiveContainer, {
+                      key: 'chart',
+                      width: '100%',
+                      height: 300
+                    }, React.createElement(PieChart, {}, React.createElement(Pie, {
+                      data: productMixData,
+                      cx: '50%',
+                      cy: '50%',
+                      outerRadius: 80,
+                      fill: '#8884d8',
+                      dataKey: 'value',
+                      label: (entry) => entry.name
+                    }, productMixData.map((entry, i) => React.createElement(Cell, {
+                      key: `cell-${i}`,
+                      fill: entry.color
+                    }))))) : React.createElement('div', {
+                      key: 'loading',
+                      className: 'h-64 flex items-center justify-center text-gray-500'
+                    }, 'Chart loading...')
+                  ])
+                ]),
+
+                React.createElement('div', {
+                  key: 'value',
+                  className: 'bg-gradient-to-br from-green-50 to-green-100 rounded-xl p-6 border-2 border-green-300'
+                }, [
+                  React.createElement('h3', {
+                    key: 'title',
+                    className: 'text-lg font-bold text-green-800 mb-4 flex items-center gap-2'
+                  }, [
+                    React.createElement(Icon, { key: 'icon', type: 'dollar', size: 24, className: 'text-green-600' }),
+                    'Total Business Value from Custom AI Planning System'
+                  ]),
+                  React.createElement('div', {
+                    key: 'values',
+                    className: 'grid grid-cols-1 md:grid-cols-4 gap-4'
+                  }, [
+                    { label: '3-Year License Savings', value: '₱33M', desc: 'vs Anaplan' },
+                    { label: 'Operational Efficiency', value: '₱12M', desc: 'Inventory + logistics' },
+                    { label: 'AI Optimization', value: '₱13M', desc: 'Annual recurring' },
+                    { label: 'Total Value', value: '₱84M', desc: '3-year impact', highlight: true }
+                  ].map((item, i) => React.createElement('div', {
+                    key: i,
+                    className: `bg-white rounded-lg p-4 border ${item.highlight ? 'border-2 border-green-400 shadow-lg' : 'border-green-200'}`
+                  }, [
+                    React.createElement('div', {
+                      key: 'label',
+                      className: 'text-sm text-gray-600 mb-1'
+                    }, item.label),
+                    React.createElement('div', {
+                      key: 'value',
+                      className: 'text-3xl font-bold text-green-700'
+                    }, item.value),
+                    React.createElement('div', {
+                      key: 'desc',
+                      className: 'text-xs text-gray-500 mt-1'
+                    }, item.desc)
+                  ])))
+                ])
+              ]),
+
+              // Simulation Tab - FULL FEATURES
+              activeTab === 'simulation' && React.createElement('div', {
+                key: 'simulation-content',
+                className: 'space-y-6'
+              }, [
+                React.createElement('div', {
+                  key: 'sim-card',
+                  className: 'bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl p-6 border-2 border-blue-300'
+                }, [
+                  React.createElement('h3', {
+                    key: 'title',
+                    className: 'text-xl font-bold text-blue-900 mb-4 flex items-center gap-2'
+                  }, [
+                    React.createElement(Icon, { key: 'icon', type: 'play', size: 24, className: 'text-blue-600' }),
+                    'Monte Carlo Simulation Engine'
+                  ]),
+                  React.createElement('p', {
+                    key: 'desc',
+                    className: 'text-blue-700 mb-6'
+                  }, 'Run probabilistic simulations to understand revenue and profit distributions under uncertainty.'),
+                  
+                  React.createElement('div', {
+                    key: 'params',
+                    className: 'grid grid-cols-1 md:grid-cols-3 gap-4 mb-6'
+                  }, [
+                    React.createElement('div', {
+                      key: 'param1',
+                      className: 'bg-white rounded-lg p-4'
+                    }, [
+                      React.createElement('label', {
+                        key: 'label',
+                        className: 'text-sm font-semibold text-gray-700 block mb-2'
+                      }, 'Demand Variance (±%)'),
+                      React.createElement('input', {
+                        key: 'input',
+                        type: 'range',
+                        min: '5',
+                        max: '25',
+                        value: demandVariance,
+                        onChange: (e) => setDemandVariance(Number(e.target.value)),
+                        className: 'w-full'
+                      }),
+                      React.createElement('div', {
+                        key: 'value',
+                        className: 'text-center text-2xl font-bold text-blue-600 mt-2'
+                      }, `±${demandVariance}%`)
+                    ]),
+                    
+                    React.createElement('div', {
+                      key: 'param2',
+                      className: 'bg-white rounded-lg p-4'
+                    }, [
+                      React.createElement('label', {
+                        key: 'label',
+                        className: 'text-sm font-semibold text-gray-700 block mb-2'
+                      }, 'Price Change (%)'),
+                      React.createElement('input', {
+                        key: 'input',
+                        type: 'range',
+                        min: '-10',
+                        max: '20',
+                        value: priceChange,
+                        onChange: (e) => setPriceChange(Number(e.target.value)),
+                        className: 'w-full'
+                      }),
+                      React.createElement('div', {
+                        key: 'value',
+                        className: 'text-center text-2xl font-bold text-blue-600 mt-2'
+                      }, `${priceChange > 0 ? '+' : ''}${priceChange}%`)
+                    ]),
+                    
+                    React.createElement('div', {
+                      key: 'param3',
+                      className: 'bg-white rounded-lg p-4'
+                    }, [
+                      React.createElement('label', {
+                        key: 'label',
+                        className: 'text-sm font-semibold text-gray-700 block mb-2'
+                      }, 'Iterations'),
+                      React.createElement('select', {
+                        key: 'select',
+                        value: simulationIterations,
+                        onChange: (e) => setSimulationIterations(Number(e.target.value)),
+                        className: 'w-full px-3 py-2 border border-gray-300 rounded-lg'
+                      }, [
+                        React.createElement('option', { key: '100', value: '100' }, '100'),
+                        React.createElement('option', { key: '500', value: '500' }, '500'),
+                        React.createElement('option', { key: '1000', value: '1000' }, '1,000'),
+                        React.createElement('option', { key: '5000', value: '5000' }, '5,000'),
+                        React.createElement('option', { key: '10000', value: '10000' }, '10,000')
+                      ]),
+                      React.createElement('div', {
+                        key: 'value',
+                        className: 'text-center text-sm text-gray-600 mt-2'
+                      }, 'Simulations')
+                    ])
+                  ]),
+                  
+                  React.createElement('button', {
+                    key: 'button',
+                    onClick: runSimulation,
+                    disabled: simulationRunning,
+                    className: `w-full py-4 rounded-lg font-bold text-lg transition-all ${
+                      simulationRunning
+                        ? 'bg-gray-400 cursor-not-allowed'
+                        : 'bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white shadow-lg'
+                    }`
+                  }, simulationRunning ? 
+                    React.createElement('span', { className: 'flex items-center justify-center gap-2' }, [
+                      React.createElement(Icon, { key: 'icon', type: 'refresh', size: 20, className: 'animate-spin' }),
+                      `Running ${simulationIterations.toLocaleString()} Simulations...`
+                    ]) : 
+                    React.createElement('span', { className: 'flex items-center justify-center gap-2' }, [
+                      React.createElement(Icon, { key: 'icon', type: 'play', size: 20 }),
+                      'Run Monte Carlo Simulation'
+                    ])
+                  )
+                ]),
+
+                simulationResults && React.createElement('div', {
+                  key: 'results',
+                  className: 'space-y-6 animate-fade-in'
+                }, [
+                  React.createElement('div', {
+                    key: 'summary',
+                    className: 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4'
+                  }, [
+                    { label: 'Average Revenue', value: `₱${simulationResults.avgRevenue}M`, desc: 'Expected value', color: 'green' },
+                    { label: 'Standard Deviation', value: `₱${simulationResults.stdDev}M`, desc: 'Volatility', color: 'blue' },
+                    { label: '90% Confidence Range', value: `₱${simulationResults.p10}M-₱${simulationResults.p90}M`, desc: 'P10 to P90', color: 'yellow' },
+                    { label: 'Risk of Loss', value: `${simulationResults.riskOfLoss}%`, desc: 'Probability', color: 'red' }
+                  ].map((item, i) => React.createElement('div', {
+                    key: i,
+                    className: `bg-white rounded-xl p-6 shadow-md border-l-4 border-${item.color}-500`
+                  }, [
+                    React.createElement('div', {
+                      key: 'label',
+                      className: 'text-sm text-gray-600 mb-1'
+                    }, item.label),
+                    React.createElement('div', {
+                      key: 'value',
+                      className: 'text-2xl font-bold text-gray-800'
+                    }, item.value),
+                    React.createElement('div', {
+                      key: 'desc',
+                      className: 'text-xs text-gray-500 mt-1'
+                    }, item.desc)
+                  ]))),
+                  
+                  React.createElement('div', {
+                    key: 'scenarios',
+                    className: 'grid grid-cols-1 md:grid-cols-3 gap-4'
+                  }, [
+                    { label: 'Best Case (P90)', value: `₱${simulationResults.p90}M`, desc: '10% chance exceeding', color: 'green' },
+                    { label: 'Most Likely (P50)', value: `₱${simulationResults.p50}M`, desc: 'Median outcome', color: 'blue' },
+                    { label: 'Worst Case (P10)', value: `₱${simulationResults.p10}M`, desc: '90% confidence floor', color: 'yellow' }
+                  ].map((item, i) => React.createElement('div', {
+                    key: i,
+                    className: `bg-${item.color}-50 border border-${item.color}-200 rounded-lg p-6`
+                  }, [
+                    React.createElement('div', {
+                      key: 'label',
+                      className: `text-sm font-semibold text-${item.color}-800 mb-2`
+                    }, item.label),
+                    React.createElement('div', {
+                      key: 'value',
+                      className: `text-3xl font-bold text-${item.color}-700`
+                    }, item.value),
+                    React.createElement('div', {
+                      key: 'desc',
+                      className: `text-xs text-${item.color}-600 mt-2`
+                    }, item.desc)
+                  ])))
+                ])
+              ]),
+
+              // Optimization Tab - FULL FEATURES
+              activeTab === 'optimization' && React.createElement('div', {
+                key: 'optimization-content',
+                className: 'space-y-6'
+              }, [
+                React.createElement('div', {
+                  key: 'opt-card',
+                  className: 'bg-gradient-to-br from-purple-50 to-purple-100 rounded-xl p-6 border-2 border-purple-300'
+                }, [
+                  React.createElement('h3', {
+                    key: 'title',
+                    className: 'text-xl font-bold text-purple-900 mb-4 flex items-center gap-2'
+                  }, [
+                    React.createElement(Icon, { key: 'icon', type: 'target', size: 24, className: 'text-purple-600' }),
+                    'Multi-Objective Optimization Engine'
+                  ]),
+                  React.createElement('p', {
+                    key: 'desc',
+                    className: 'text-purple-700 mb-6'
+                  }, 'Use advanced algorithms to optimize production scheduling, inventory levels, and distribution networks.'),
+                  
+                  React.createElement('div', {
+                    key: 'params',
+                    className: 'grid grid-cols-1 md:grid-cols-2 gap-4 mb-6'
+                  }, [
+                    React.createElement('div', {
+                      key: 'goal',
+                      className: 'bg-white rounded-lg p-4'
+                    }, [
+                      React.createElement('label', {
+                        key: 'label',
+                        className: 'text-sm font-semibold text-gray-700 block mb-3'
+                      }, 'Optimization Goal'),
+                      React.createElement('select', {
+                        key: 'select',
+                        value: optimizationGoal,
+                        onChange: (e) => setOptimizationGoal(e.target.value),
+                        className: 'w-full px-4 py-3 border-2 border-gray-300 rounded-lg text-lg font-semibold'
+                      }, [
+                        React.createElement('option', { key: 'cost', value: 'cost' }, 'Minimize Cost'),
+                        React.createElement('option', { key: 'revenue', value: 'revenue' }, 'Maximize Revenue'),
+                        React.createElement('option', { key: 'balanced', value: 'balanced' }, 'Balanced Approach'),
+                        React.createElement('option', { key: 'service', value: 'service' }, 'Maximize Service Level')
+                      ])
+                    ]),
+                    
+                    React.createElement('div', {
+                      key: 'constraint',
+                      className: 'bg-white rounded-lg p-4'
+                    }, [
+                      React.createElement('label', {
+                        key: 'label',
+                        className: 'text-sm font-semibold text-gray-700 block mb-3'
+                      }, 'Constraint Level'),
+                      React.createElement('select', {
+                        key: 'select',
+                        className: 'w-full px-4 py-3 border-2 border-gray-300 rounded-lg text-lg font-semibold'
+                      }, [
+                        React.createElement('option', { key: 'relaxed', value: 'relaxed' }, 'Relaxed (More flexibility)'),
+                        React.createElement('option', { key: 'medium', value: 'medium' }, 'Medium (Balanced)'),
+                        React.createElement('option', { key: 'strict', value: 'strict' }, 'Strict (High compliance)')
+                      ])
+                    ])
+                  ]),
+                  
+                  React.createElement('button', {
+                    key: 'button',
+                    onClick: runOptimization,
+                    disabled: optimizationRunning,
+                    className: `w-full py-4 rounded-lg font-bold text-lg transition-all ${
+                      optimizationRunning
+                        ? 'bg-gray-400 cursor-not-allowed'
+                        : 'bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-700 hover:to-purple-800 text-white shadow-lg'
+                    }`
+                  }, optimizationRunning ? 
+                    React.createElement('span', { className: 'flex items-center justify-center gap-2' }, [
+                      React.createElement(Icon, { key: 'icon', type: 'refresh', size: 20, className: 'animate-spin' }),
+                      'Optimizing Supply Chain...'
+                    ]) : 
+                    React.createElement('span', { className: 'flex items-center justify-center gap-2' }, [
+                      React.createElement(Icon, { key: 'icon', type: 'target', size: 20 }),
+                      'Run Optimization'
+                    ])
+                  )
+                ]),
+
+                optimizationResults && React.createElement('div', {
+                  key: 'results',
+                  className: 'space-y-6 animate-fade-in'
+                }, [
+                  React.createElement('div', {
+                    key: 'summary',
+                    className: 'bg-gradient-to-r from-green-500 to-green-600 rounded-xl p-8 text-white shadow-xl'
+                  }, [
+                    React.createElement('h3', {
+                      key: 'title',
+                      className: 'text-2xl font-bold mb-4'
+                    }, 'Optimization Results'),
+                    React.createElement('div', {
+                      key: 'values',
+                      className: 'grid grid-cols-1 md:grid-cols-3 gap-6'
+                    }, [
+                      { label: 'Annual Cost Savings', value: `₱${optimizationResults.costSavings}M` },
+                      { label: 'Revenue Lift', value: `₱${optimizationResults.revenueLift}M` },
+                      { label: 'Total Impact', value: `₱${optimizationResults.totalImpact}M`, sub: `ROI: ${optimizationResults.roi}%` }
+                    ].map((item, i) => React.createElement('div', { key: i }, [
+                      React.createElement('div', {
+                        key: 'label',
+                        className: 'text-green-100 text-sm mb-1'
+                      }, item.label),
+                      React.createElement('div', {
+                        key: 'value',
+                        className: 'text-4xl font-bold'
+                      }, item.value),
+                      item.sub && React.createElement('div', {
+                        key: 'sub',
+                        className: 'text-sm text-green-100 mt-1'
+                      }, item.sub)
+                    ])))
+                  ]),
+                  
+                  React.createElement('div', {
+                    key: 'schedule',
+                    className: 'bg-white rounded-xl shadow-md p-6'
+                  }, [
+                    React.createElement('h3', {
+                      key: 'title',
+                      className: 'text-lg font-bold text-gray-800 mb-4'
+                    }, 'Optimized Production Schedule'),
+                    React.createElement('div', {
+                      key: 'table',
+                      className: 'overflow-x-auto'
+                    }, React.createElement('table', { className: 'w-full' }, [
+                      React.createElement('thead', { key: 'thead' }, React.createElement('tr', { className: 'border-b-2 border-gray-200' }, [
+                        React.createElement('th', { key: 'line', className: 'text-left p-3 text-sm font-semibold text-gray-600' }, 'Production Line'),
+                        React.createElement('th', { key: 'product', className: 'text-left p-3 text-sm font-semibold text-gray-600' }, 'Product'),
+                        React.createElement('th', { key: 'before', className: 'text-center p-3 text-sm font-semibold text-gray-600' }, 'Current'),
+                        React.createElement('th', { key: 'after', className: 'text-center p-3 text-sm font-semibold text-gray-600' }, 'Optimized'),
+                        React.createElement('th', { key: 'impact', className: 'text-right p-3 text-sm font-semibold text-gray-600' }, 'Savings')
+                      ])),
+                      React.createElement('tbody', { key: 'tbody' }, optimizationResults.productionSchedule.map((line, i) => 
+                        React.createElement('tr', { key: i, className: 'border-b border-gray-100 hover:bg-gray-50' }, [
+                          React.createElement('td', { key: 'line', className: 'p-3 font-medium text-gray-800' }, line.line),
+                          React.createElement('td', { key: 'product', className: 'p-3 text-gray-600' }, line.product),
+                          React.createElement('td', { key: 'before', className: 'p-3 text-center' }, 
+                            React.createElement('span', { className: 'text-gray-700 font-semibold' }, `${line.before}%`)
+                          ),
+                          React.createElement('td', { key: 'after', className: 'p-3 text-center' }, 
+                            React.createElement('span', { className: 'text-green-600 font-bold' }, `${line.after}%`)
+                          ),
+                          React.createElement('td', { key: 'saving', className: 'p-3 text-right' }, 
+                            React.createElement('span', { className: 'text-green-600 font-semibold' }, `₱${line.saving}K`)
+                          )
+                        ])
+                      ))
+                    ]))
+                  ])
+                ])
+              ]),
+
+              // Predictive AI Tab - FULL FEATURES
+              activeTab === 'predictive' && React.createElement('div', {
+                key: 'predictive-content',
+                className: 'space-y-6'
+              }, [
+                React.createElement('div', {
+                  key: 'header',
+                  className: 'bg-gradient-to-br from-indigo-50 to-indigo-100 rounded-xl p-6 border-2 border-indigo-300'
+                }, [
+                  React.createElement('h3', {
+                    key: 'title',
+                    className: 'text-xl font-bold text-indigo-900 mb-2 flex items-center gap-2'
+                  }, [
+                    React.createElement(Icon, { key: 'icon', type: 'brain', size: 24, className: 'text-indigo-600' }),
+                    'AI-Powered Predictive Analytics'
+                  ]),
+                  React.createElement('p', {
+                    key: 'desc',
+                    className: 'text-indigo-700'
+                  }, 'Machine learning models trained on 5+ years of Philippine market data for accurate forecasting.')
+                ]),
+                
+                React.createElement('div', {
+                  key: 'predictions',
+                  className: 'grid grid-cols-1 md:grid-cols-3 gap-6'
+                }, [
+                  { title: 'Next Month Forecast', value: '9,200', unit: 'units', confidence: '94.2%', trend: 'Upward', color: 'green' },
+                  { title: 'Trending Direction', value: 'Strong', unit: 'momentum', index: '1.18', trend: 'Positive', color: 'blue' },
+                  { title: 'Risk Score', value: 'Low', unit: '25/100', bar: 25, trend: 'Manageable', color: 'purple' }
+                ].map((item, i) => React.createElement('div', {
+                  key: i,
+                  className: `bg-white rounded-xl shadow-md p-6 border-t-4 border-${item.color}-500`
+                }, [
+                  React.createElement('div', {
+                    key: 'title',
+                    className: 'text-sm text-gray-600 mb-2'
+                  }, item.title),
+                  React.createElement('div', {
+                    key: 'value',
+                    className: 'text-4xl font-bold text-gray-800 mb-2'
+                  }, item.value),
+                  React.createElement('div', {
+                    key: 'unit',
+                    className: 'text-sm text-gray-500'
+                  }, item.unit),
+                  React.createElement('div', {
+                    key: 'extra',
+                    className: 'mt-4'
+                  }, [
+                    item.confidence && React.createElement('div', {
+                      key: 'confidence',
+                      className: 'flex items-center justify-between'
+                    }, [
+                      React.createElement('span', { key: 'label', className: 'text-xs text-gray-600' }, 'Confidence:'),
+                      React.createElement('span', { key: 'value', className: `text-lg font-bold text-${item.color}-600` }, item.confidence)
+                    ]),
+                    item.index && React.createElement('div', {
+                      key: 'index',
+                      className: 'flex items-center justify-between'
+                    }, [
+                      React.createElement('span', { key: 'label', className: 'text-xs text-gray-600' }, 'Seasonality:'),
+                      React.createElement('span', { key: 'value', className: `text-lg font-bold text-${item.color}-600` }, item.index)
+                    ]),
+                    item.bar !== undefined && React.createElement('div', {
+                      key: 'bar',
+                      className: 'mt-2'
+                    }, [
+                      React.createElement('div', {
+                        key: 'bg',
+                        className: 'w-full bg-gray-200 rounded-full h-3'
+                      }, React.createElement('div', {
+                        key: 'fill',
+                        className: `bg-${item.color}-500 h-3 rounded-full`,
+                        style: { width: `${item.bar}%` }
+                      })),
+                      React.createElement('div', {
+                        key: 'text',
+                        className: 'text-xs text-gray-600 mt-1'
+                      }, `${item.bar}/100`)
+                    ])
+                  ])
+                ]))),
+                
+                React.createElement('div', {
+                  key: 'drivers',
+                  className: 'bg-white rounded-xl shadow-md p-6'
+                }, [
+                  React.createElement('h3', {
+                    key: 'title',
+                    className: 'text-lg font-bold text-gray-800 mb-4'
+                  }, 'Demand Drivers Analysis'),
+                  React.createElement('div', {
+                    key: 'factors',
+                    className: 'grid grid-cols-1 md:grid-cols-5 gap-2'
+                  }, [
+                    { name: 'Seasonality', impact: '+12%', weight: 35, color: 'indigo' },
+                    { name: 'Weather', impact: '+3%', weight: 15, color: 'blue' },
+                    { name: 'Economic', impact: '+5%', weight: 25, color: 'green' },
+                    { name: 'Competition', impact: '-2%', weight: 15, color: 'yellow' },
+                    { name: 'Promotions', impact: '+8%', weight: 10, color: 'purple' }
+                  ].map((factor, i) => React.createElement('div', {
+                    key: i,
+                    className: `bg-${factor.color}-50 p-3 rounded border-l-4 border-${factor.color}-400`
+                  }, [
+                    React.createElement('div', {
+                      key: 'name',
+                      className: `text-xs font-semibold text-${factor.color}-900`
+                    }, factor.name),
+                    React.createElement('div', {
+                      key: 'impact',
+                      className: `text-lg font-bold text-${factor.color}-600`
+                    }, factor.impact),
+                    React.createElement('div', {
+                      key: 'weight',
+                      className: `text-xs text-${factor.color}-500`
+                    }, `${factor.weight}% weight`)
+                  ])))
+                ]),
+                
+                React.createElement('div', {
+                  key: 'risks',
+                  className: 'bg-white rounded-xl shadow-md p-6'
+                }, [
+                  React.createElement('h3', {
+                    key: 'title',
+                    className: 'text-lg font-bold text-gray-800 mb-4'
+                  }, 'Risk Assessment Matrix'),
+                  React.createElement('div', {
+                    key: 'items',
+                    className: 'space-y-3'
+                  }, [
+                    { risk: 'Typhoon Season', probability: 35, impact: 'High', mitigation: 'Pre-position inventory', color: 'red' },
+                    { risk: 'Power Outage', probability: 28, impact: 'Medium', mitigation: 'Generator verified', color: 'yellow' },
+                    { risk: 'Supply Disruption', probability: 15, impact: 'High', mitigation: 'Dual sourcing active', color: 'orange' }
+                  ].map((item, i) => React.createElement('div', {
+                    key: i,
+                    className: 'border border-gray-200 rounded-lg p-4'
+                  }, [
+                    React.createElement('div', {
+                      key: 'header',
+                      className: 'flex items-start justify-between mb-2'
+                    }, [
+                      React.createElement('div', { key: 'info', className: 'flex-1' }, [
+                        React.createElement('div', {
+                          key: 'risk',
+                          className: 'font-semibold text-gray-800 mb-1'
+                        }, item.risk),
+                        React.createElement('div', {
+                          key: 'mitigation',
+                          className: 'text-sm text-gray-600'
+                        }, item.mitigation)
+                      ]),
+                      React.createElement('div', { key: 'stats', className: 'ml-4 text-right' }, [
+                        React.createElement('div', {
+                          key: 'impact',
+                          className: `text-sm font-bold text-${item.color}-600`
+                        }, `${item.impact} Impact`),
+                        React.createElement('div', {
+                          key: 'probability',
+                          className: 'text-2xl font-bold text-gray-700'
+                        }, `${item.probability}%`)
+                      ])
+                    ]),
+                    React.createElement('div', {
+                      key: 'bar',
+                      className: 'w-full bg-gray-200 rounded-full h-2'
+                    }, React.createElement('div', {
+                      className: `bg-${item.color}-500 h-2 rounded-full`,
+                      style: { width: `${item.probability}%` }
+                    }))
+                  ])))
+                ]),
+                
+                React.createElement('div', {
+                  key: 'recommendations',
+                  className: 'bg-white rounded-xl shadow-md p-6'
+                }, [
+                  React.createElement('h3', {
+                    key: 'title',
+                    className: 'text-lg font-bold text-gray-800 mb-4'
+                  }, '🎯 AI Recommendations'),
+                  React.createElement('div', {
+                    key: 'items',
+                    className: 'space-y-3'
+                  }, [
+                    { title: 'Increase Christmas Ham Production', desc: 'Model predicts 245% spike Oct-Dec. Ramp up Line 1 to 100% by Sept 15.', impact: '+₱4.2M revenue', color: 'green' },
+                    { title: 'Pre-position Mindanao Inventory', desc: 'Typhoon risk 35%. Move 15% safety stock inland before July 1.', impact: 'Prevent ₱2.8M loss', color: 'blue' },
+                    { title: 'Expand Halal Line Capacity', desc: 'Market growing 18% YoY. Current 65% utilization hits max Q3.', impact: '+₱2.9M annual', color: 'purple' }
+                  ].map((item, i) => React.createElement('div', {
+                    key: i,
+                    className: `bg-${item.color}-50 border-l-4 border-${item.color}-500 p-4 rounded`
+                  }, [
+                    React.createElement('div', {
+                      key: 'title',
+                      className: `font-semibold text-${item.color}-900 mb-1`
+                    }, item.title),
+                    React.createElement('div', {
+                      key: 'desc',
+                      className: `text-sm text-${item.color}-700 mb-2`
+                    }, item.desc),
+                    React.createElement('div', {
+                      key: 'impact',
+                      className: `text-xs font-semibold text-${item.color}-600`
+                    }, `Expected Impact: ${item.impact}`)
+                  ])))
+                ])
+              ]),
+
+              // Analytics Tab - FULL FEATURES
+              activeTab === 'analytics' && React.createElement('div', {
+                key: 'analytics-content',
+                className: 'space-y-6'
+              }, [
+                React.createElement('div', {
+                  key: 'metrics',
+                  className: 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4'
+                }, [
+                  { icon: 'dollar', label: 'Total Revenue (YTD)', value: '₱2.84B', trend: '+18.3% vs last year', color: 'red' },
+                  { icon: 'trending', label: 'Market Share', value: '23.4%', trend: 'Visayas & Mindanao', color: 'blue' },
+                  { icon: 'cart', label: 'Active SKUs', value: '127', trend: '+8 new products', color: 'green' },
+                  { icon: 'users', label: 'Distribution Partners', value: '147', trend: 'Across 7 regions', color: 'purple' }
+                ].map((item, i) => React.createElement('div', {
+                  key: i,
+                  className: `bg-gradient-to-br from-${item.color}-500 to-${item.color}-600 rounded-xl p-6 text-white shadow-lg`
+                }, [
+                  React.createElement(Icon, {
+                    key: 'icon',
+                    type: item.icon,
+                    size: 32,
+                    className: 'mb-3'
+                  }),
+                  React.createElement('div', {
+                    key: 'label',
+                    className: 'text-sm opacity-90 mb-1'
+                  }, item.label),
+                  React.createElement('div', {
+                    key: 'value',
+                    className: 'text-3xl font-bold'
+                  }, item.value),
+                  React.createElement('div', {
+                    key: 'trend',
+                    className: 'text-sm mt-2 opacity-75'
+                  }, item.trend)
+                ]))),
+                
+                React.createElement('div', {
+                  key: 'chart',
+                  className: 'bg-white rounded-xl shadow-md p-6'
+                }, [
+                  React.createElement('h3', {
+                    key: 'title',
+                    className: 'text-lg font-bold text-gray-800 mb-4'
+                  }, 'Year-over-Year Sales Trend'),
+                  window.Recharts ? React.createElement(ResponsiveContainer, {
+                    key: 'chart',
+                    width: '100%',
+                    height: 350
+                  }, React.createElement(LineChart, { data: demandData }, [
+                    React.createElement(CartesianGrid, { key: 'grid', strokeDasharray: '3 3' }),
+                    React.createElement(XAxis, { key: 'x', dataKey: 'month' }),
+                    React.createElement(YAxis, { key: 'y' }),
+                    React.createElement(Tooltip, { key: 'tooltip' }),
+                    React.createElement(Legend, { key: 'legend' }),
+                    React.createElement(Line, { key: 'forecast', type: 'monotone', dataKey: 'forecast', stroke: '#94a3b8', strokeWidth: 2, name: '2024' }),
+                    React.createElement(Line, { key: 'actual', type: 'monotone', dataKey: 'actual', stroke: '#ef4444', strokeWidth: 3, name: '2025' })
+                  ])) : null
+                ]),
+                
+                React.createElement('div', {
+                  key: 'value-summary',
+                  className: 'bg-gradient-to-br from-green-50 to-green-100 rounded-xl p-6 border-2 border-green-300'
+                }, [
+                  React.createElement('h3', {
+                    key: 'title',
+                    className: 'text-lg font-bold text-green-800 mb-4 flex items-center gap-2'
+                  }, [
+                    React.createElement(Icon, { key: 'icon', type: 'dollar', size: 24, className: 'text-green-600' }),
+                    'Total Business Value from Custom AI Planning System'
+                  ]),
+                  React.createElement('div', {
+                    key: 'values',
+                    className: 'grid grid-cols-1 md:grid-cols-4 gap-4'
+                  }, [
+                    { label: '3-Year License Savings', value: '₱33M', desc: 'vs Anaplan' },
+                    { label: 'Operational Efficiency', value: '₱12M', desc: 'Inventory + logistics' },
+                    { label: 'AI Optimization Gains', value: '₱13M', desc: 'Annual recurring' },
+                    { label: 'Total 3-Year Value', value: '₱84M', desc: 'Complete impact', highlight: true }
+                  ].map((item, i) => React.createElement('div', {
+                    key: i,
+                    className: `bg-white rounded-lg p-4 border ${item.highlight ? 'border-2 border-green-400 shadow-lg' : 'border-green-200'}`
+                  }, [
+                    React.createElement('div', {
+                      key: 'label',
+                      className: 'text-sm text-gray-600 mb-1'
+                    }, item.label),
+                    React.createElement('div', {
+                      key: 'value',
+                      className: 'text-3xl font-bold text-green-700'
+                    }, item.value),
+                    React.createElement('div', {
+                      key: 'desc',
+                      className: 'text-xs text-gray-500 mt-1'
+                    }, item.desc)
+                  ])))
+                ])
+              ]),
+
+              // What-If Tab - FULL FEATURES
+              activeTab === 'whatif' && React.createElement('div', {
+                key: 'whatif-content',
+                className: 'space-y-6'
+              }, [
+                React.createElement('div', {
+                  key: 'header',
+                  className: 'bg-gradient-to-br from-orange-50 to-orange-100 rounded-xl p-6 border-2 border-orange-300'
+                }, [
+                  React.createElement('h3', {
+                    key: 'title',
+                    className: 'text-xl font-bold text-orange-900 mb-2 flex items-center gap-2'
+                  }, [
+                    React.createElement(Icon, { key: 'icon', type: 'sliders', size: 24, className: 'text-orange-600' }),
+                    'Interactive What-If Scenario Analysis'
+                  ]),
+                  React.createElement('p', {
+                    key: 'desc',
+                    className: 'text-orange-700'
+                  }, 'Model different business scenarios and instantly see the impact on revenue, costs, and profitability.')
+                ]),
+                
+                React.createElement('div', {
+                  key: 'controls',
+                  className: 'grid grid-cols-1 md:grid-cols-2 gap-6'
+                }, [
+                  React.createElement('div', {
+                    key: 'builder',
+                    className: 'bg-white rounded-xl shadow-md p-6'
+                  }, [
+                    React.createElement('h3', {
+                      key: 'title',
+                      className: 'text-lg font-bold text-gray-800 mb-4'
+                    }, 'Scenario Builder'),
+                    React.createElement('div', {
+                      key: 'controls',
+                      className: 'space-y-6'
+                    }, [
+                      React.createElement('div', { key: 'param1' }, [
+                        React.createElement('label', {
+                          key: 'label',
+                          className: 'text-sm font-semibold text-gray-700 block mb-2'
+                        }, 'Christmas Ham Price Change'),
+                        React.createElement('input', {
+                          key: 'input',
+                          type: 'range',
+                          min: '-20',
+                          max: '30',
+                          value: hamPriceChange,
+                          onChange: (e) => setHamPriceChange(Number(e.target.value)),
+                          className: 'w-full'
+                        }),
+                        React.createElement('div', {
+                          key: 'labels',
+                          className: 'flex justify-between text-xs text-gray-600 mt-1'
+                        }, [
+                          React.createElement('span', { key: 'min' }, '-20%'),
+                          React.createElement('span', { key: 'value', className: 'font-bold' }, `${hamPriceChange > 0 ? '+' : ''}${hamPriceChange}%`),
+                          React.createElement('span', { key: 'max' }, '+30%')
+                        ])
+                      ]),
+                      
+                      React.createElement('div', { key: 'param2' }, [
+                        React.createElement('label', {
+                          key: 'label',
+                          className: 'text-sm font-semibold text-gray-700 block mb-2'
+                        }, 'Production Capacity Expansion'),
+                        React.createElement('input', {
+                          key: 'input',
+                          type: 'range',
+                          min: '0',
+                          max: '50',
+                          value: capacityExpansion,
+                          onChange: (e) => setCapacityExpansion(Number(e.target.value)),
+                          className: 'w-full'
+                        }),
+                        React.createElement('div', {
+                          key: 'labels',
+                          className: 'flex justify-between text-xs text-gray-600 mt-1'
+                        }, [
+                          React.createElement('span', { key: 'min' }, '0%'),
+                          React.createElement('span', { key: 'value', className: 'font-bold' }, `+${capacityExpansion}%`),
+                          React.createElement('span', { key: 'max' }, '+50%')
+                        ])
+                      ]),
+                      
+                      React.createElement('div', { key: 'param3' }, [
+                        React.createElement('label', {
+                          key: 'label',
+                          className: 'text-sm font-semibold text-gray-700 block mb-2'
+                        }, 'Marketing Spend Adjustment'),
+                        React.createElement('input', {
+                          key: 'input',
+                          type: 'range',
+                          min: '-30',
+                          max: '100',
+                          value: marketingSpend,
+                          onChange: (e) => setMarketingSpend(Number(e.target.value)),
+                          className: 'w-full'
+                        }),
+                        React.createElement('div', {
+                          key: 'labels',
+                          className: 'flex justify-between text-xs text-gray-600 mt-1'
+                        }, [
+                          React.createElement('span', { key: 'min' }, '-30%'),
+                          React.createElement('span', { key: 'value', className: 'font-bold' }, `${marketingSpend > 0 ? '+' : ''}${marketingSpend}%`),
+                          React.createElement('span', { key: 'max' }, '+100%')
+                        ])
+                      ]),
+                      
+                      React.createElement('div', { key: 'param4' }, [
+                        React.createElement('label', {
+                          key: 'label',
+                          className: 'text-sm font-semibold text-gray-700 block mb-2'
+                        }, 'New Region Expansion'),
+                        React.createElement('select', {
+                          key: 'select',
+                          className: 'w-full px-3 py-2 border border-gray-300 rounded-lg'
+                        }, [
+                          React.createElement('option', { key: 'none', value: '' }, 'None'),
+                          React.createElement('option', { key: 'davao', value: 'davao' }, 'Davao City'),
+                          React.createElement('option', { key: 'iloilo', value: 'iloilo' }, 'Iloilo'),
+                          React.createElement('option', { key: 'bacolod', value: 'bacolod' }, 'Bacolod'),
+                          React.createElement('option', { key: 'gensan', value: 'gensan' }, 'General Santos')
+                        ])
+                      ])
+                    ])
+                  ]),
+                  
+                  React.createElement('div', {
+                    key: 'impact',
+                    className: 'bg-white rounded-xl shadow-md p-6'
+                  }, [
+                    React.createElement('h3', {
+                      key: 'title',
+                      className: 'text-lg font-bold text-gray-800 mb-4'
+                    }, 'Projected Impact'),
+                    React.createElement('div', {
+                      key: 'results',
+                      className: 'space-y-4'
+                    }, [
+                      { label: 'Revenue Impact', value: `+₱${whatIfImpact.revenue}M`, desc: '+3.2% increase', color: 'green' },
+                      { label: 'Profit Impact', value: `+₱${whatIfImpact.profit}M`, desc: '+6.8% margin', color: 'blue' },
+                      { label: 'Market Share', value: `${whatIfImpact.marketShare}%`, desc: '+1.4% gain', color: 'purple' },
+                      { label: 'ROI Timeline', value: `${whatIfImpact.roi.toFixed(0)} months`, desc: 'Break-even point', color: 'orange' }
+                    ].map((item, i) => React.createElement('div', {
+                      key: i,
+                      className: `bg-gradient-to-r from-${item.color}-50 to-${item.color}-100 p-4 rounded-lg border-l-4 border-${item.color}-500`
+                    }, [
+                      React.createElement('div', {
+                        key: 'label',
+                        className: `text-sm text-${item.color}-700 mb-2`
+                      }, item.label),
+                      React.createElement('div', {
+                        key: 'value',
+                        className: `text-4xl font-bold text-${item.color}-800`
+                      }, item.value),
+                      React.createElement('div', {
+                        key: 'desc',
+                        className: `text-sm text-${item.color}-600 mt-2`
+                      }, item.desc)
+                    ])))
+                  ])
+                ]),
+                
+                React.createElement('div', {
+                  key: 'comparison',
+                  className: 'bg-white rounded-xl shadow-md p-6'
+                }, [
+                  React.createElement('h3', {
+                    key: 'title',
+                    className: 'text-lg font-bold text-gray-800 mb-4'
+                  }, 'Scenario Comparison'),
+                  window.Recharts ? React.createElement(ResponsiveContainer, {
+                    key: 'chart',
+                    width: '100%',
+                    height: 350
+                  }, React.createElement(BarChart, {
+                    data: [
+                      { scenario: 'Current', revenue: 2840, profit: 341, margin: 12 },
+                      { scenario: 'Conservative', revenue: 2950, profit: 368, margin: 12.5 },
+                      { scenario: 'Moderate', revenue: 3180, profit: 429, margin: 13.5 },
+                      { scenario: 'Aggressive', revenue: 3520, profit: 528, margin: 15 }
+                    ]
+                  }, [
+                    React.createElement(CartesianGrid, { key: 'grid', strokeDasharray: '3 3' }),
+                    React.createElement(XAxis, { key: 'x', dataKey: 'scenario' }),
+                    React.createElement(YAxis, { key: 'y' }),
+                    React.createElement(Tooltip, { key: 'tooltip' }),
+                    React.createElement(Legend, { key: 'legend' }),
+                    React.createElement(Bar, { key: 'revenue', dataKey: 'revenue', fill: '#3b82f6', name: 'Revenue (₱M)' }),
+                    React.createElement(Bar, { key: 'profit', dataKey: 'profit', fill: '#22c55e', name: 'Profit (₱M)' })
+                  ])) : null
+                ])
+              ])
+            ]),
+
+            // Footer
+            React.createElement('div', {
+              key: 'footer',
+              className: 'bg-gray-800 text-white mt-12 py-8'
+            }, React.createElement('div', {
+              className: 'max-w-7xl mx-auto px-4 text-center'
+            }, [
+              React.createElement('div', {
+                key: 'title',
+                className: 'text-sm text-gray-400 mb-2'
+              }, 'Virginia Food Inc. Custom Planning System with AI Simulation & Optimization'),
+              React.createElement('div', {
+                key: 'subtitle',
+                className: 'text-xs text-gray-500'
+              }, 'Monte Carlo Simulation • Multi-Objective Optimization • Predictive Analytics • What-If Modeling'),
+              React.createElement('div', {
+                key: 'copy',
+                className: 'mt-4 text-xs text-gray-400'
+              }, '© 2025 Virginia Food, Inc. • Advanced Demo with Simulated Data')
+            ]))
+          ]);
+        };
+
+        // Render app
+        try {
+          ReactDOM.render(
+            React.createElement(VirginiaFoodPWA),
+            document.getElementById('root')
+          );
+        } catch (error) {
+          console.error('Error rendering app:', error);
+          document.getElementById('root').innerHTML = `
+            <div class="loading">
+              <div style="color: #ef4444; font-size: 20px; margin-bottom: 10px;">⚠️ Error</div>
+              <div style="font-size: 16px; color: #666;">
+                Failed to start application. Please refresh.
+              </div>
+            </div>
+          `;
+        }
+    </script>
+</body>
+</html>
